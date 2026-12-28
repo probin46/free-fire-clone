@@ -4,6 +4,8 @@
 #include "GameFramework/Actor.h"
 #include "BRWorldBuilder.generated.h"
 
+class UStaticMesh;
+
 UCLASS()
 class FREEFIRECLONE_API ABRWorldBuilder : public AActor
 {

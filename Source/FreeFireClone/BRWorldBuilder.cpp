@@ -1,6 +1,11 @@
 #include "BRWorldBuilder.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Engine/DirectionalLight.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/SkyLight.h"
+#include "Components/SkyLightComponent.h"
 
 ABRWorldBuilder::ABRWorldBuilder()
 {
@@ -26,7 +31,6 @@ void ABRWorldBuilder::BeginPlay()
 {
     Super::BeginPlay();
 
-    // Runtime greybox arena: a broad floor, perimeter walls and varied cover.
     AddBlock(FVector(0, 0, -120), FVector(60, 60, 1));
     AddBlock(FVector(0, 6000, 180), FVector(60, 1, 3));
     AddBlock(FVector(0, -6000, 180), FVector(60, 1, 3));
@@ -45,5 +49,16 @@ void ABRWorldBuilder::BeginPlay()
     {
         const FVector Size = (Index % 3 == 0) ? FVector(5, 1.2f, 1.8f) : FVector(1.5f, 5, 1.8f);
         AddBlock(CoverLocations[Index], Size);
+    }
+
+    ADirectionalLight* Sun = GetWorld()->SpawnActor<ADirectionalLight>(
+        ADirectionalLight::StaticClass(), FVector::ZeroVector, FRotator(-48.0f, -32.0f, 0.0f));
+    if (Sun) Sun->GetLightComponent()->SetIntensity(10.0f);
+
+    ASkyLight* Sky = GetWorld()->SpawnActor<ASkyLight>(ASkyLight::StaticClass());
+    if (Sky)
+    {
+        Sky->GetLightComponent()->SetIntensity(1.0f);
+        Sky->GetLightComponent()->RecaptureSky();
     }
 }
