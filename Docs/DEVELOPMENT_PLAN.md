@@ -1,50 +1,74 @@
-# WILD FIRE — Development Plan
+# WILD FIRE — Complete Game Specification
 
-## Milestone 0 — Project foundation
-- Establish WILD FIRE identity and master design.
-- Keep Unreal Engine project structure consistent.
-- Verify module, target and Android packaging configuration.
-- Add a reproducible build and validation checklist.
+WILD FIRE is being developed as one complete game, not as a sequence of user-facing prototype releases. The target is a polished Android-first third-person action shooter with a coherent visual identity, complete offline content, online multiplayer, and one final packaged release.
 
-## Milestone 1 — Offline 1v1 vertical slice
-- Third-person player pawn with follow camera.
-- Touch-friendly Android controls and desktop development input.
-- Compact greybox arena with collision and navigation mesh.
-- Weapon firing, reload, hit detection, health, elimination and restart.
-- One AI opponent with patrol, detection, pursuit, aiming, firing and basic cover.
-- Minimal match HUD and clear win/lose state.
-- Compile and test in Unreal Editor before attempting Android packaging.
+## Product identity
+- Original title and brand: WILD FIRE.
+- Engine: Unreal Engine 5.4.
+- Camera: third-person.
+- Art direction: grounded modern action, cinematic lighting, steel/charcoal surfaces, ember orange and restrained red.
+- Android-first with scalable quality, responsive touch controls, and controller support where available.
+- Original maps, characters, UI, iconography, sound and world design. Do not copy Free Fire assets or interface.
 
-## Milestone 2 — Combat and content foundation
-- Weapon definitions, pickups, ammo and reload behavior.
-- Animation, audio, hit feedback and improved combat feel.
-- Character and environment art pipeline.
-- First polished map vertical slice.
+## Complete game modes
 
-## Milestone 3 — Offline battle royale
-- 50-participant simulation (one human and up to 49 bots).
-- Spawn/deployment, loot, inventory, healing and safe zone.
-- Bot-vs-bot combat and survival behaviors.
-- Difficulty presets: Easy, Normal, Hard, Expert.
-- Performance and memory profiling at target player counts.
+### Offline
+- Solo Duel: one player versus one bot.
+- Survival 50: one player and up to 49 bots.
+- Training Range: movement, aim, recoil, weapons and practice targets.
+- PvE Operations: objective-based missions with enemy groups and mission rewards.
 
-## Milestone 4 — Online multiplayer
-- 1v1 and 50-player matchmaking.
-- Dedicated authoritative servers; clients must not decide trusted combat outcomes.
-- Bot backfill for unfilled slots, with clear separation between real players and bots.
-- Reconnect handling, match results and basic anti-cheat validation.
-- Team modes and private rooms.
+### Online
+- 1v1 Duel.
+- 50-player Battle Royale.
+- Solo, Duo and Squad queues.
+- Team Deathmatch.
+- Custom Rooms.
+- Ranked play and seasonal results.
+- Bot backfill for unfilled slots, clearly distinguished from human players.
 
-## Milestone 5 — Full game
-- Six planned maps: Lost Island, Dead City, Frost Peak, Dustland, Iron Port and Wild Valley.
-- Characters, cosmetics, vehicles, progression, missions, ranks and events.
-- Full audio, animation, accessibility and polished UI.
-- Android optimization, device compatibility and release signing.
+## Original map collection
 
-## Architecture direction
-Use Unreal Engine 5 with C++ for core gameplay and networking authority, and Blueprint for iteration. Keep gameplay systems modular: Player, Combat, Weapon, Inventory, AI, Match, Zone, Vehicle, UI and Online services.
+1. **LOST ISLAND** — tropical coast, dense jungle, fishing village, harbor, airstrip and military outpost. Mixed sightlines and balanced engagements.
+2. **DEAD CITY** — abandoned high-rise district, rooftops, underground station, tunnels, garages and shopping blocks. Close-quarters combat and vertical routes.
+3. **FROST PEAK** — snowy mountain, frozen lake, research station, cable routes and fortified bunkers. Long-range sightlines, weather and tactical interiors.
+4. **DUSTLAND** — desert settlement, canyon, refinery, highway, quarry and roadside compounds. Open engagements and vehicle routes.
+5. **IRON PORT** — cargo docks, container yards, warehouses, cranes, ships and maintenance tunnels. Dense tactical combat with layered cover.
+6. **WILD VALLEY** — forest, river, waterfall, mountain village, logging camp and hidden trails. Exploration, ambushes and varied elevation.
 
-## Build prerequisites and release gate
-A compatible Unreal Engine installation and Android toolchain are required to produce a real Android package. GitHub Actions can automate builds only when a properly licensed and provisioned Unreal build environment is available. A generic Gradle workflow does not build this Unreal project.
+Each map needs its own geometry, landmarks, traversal routes, loot distribution, lighting, ambience, weather variants and performance profile.
 
-Do not mark a milestone complete until it compiles, runs and is tested. Do not describe an APK as working until the actual Unreal Android package is built and installed/tested on a device.
+## Player, combat and equipment
+- Character selection and appearance customisation.
+- Responsive third-person locomotion, sprint, crouch, jump, vault and contextual traversal.
+- Weapon families: assault rifles, SMGs, shotguns, sniper rifles, marksman rifles, pistols, heavy weapons and melee.
+- Weapon pickups, attachments, ammunition, reloads, recoil, fire modes and hit feedback.
+- Throwables and tactical support equipment.
+- Health, armour, healing, down/elimination rules and match spectating.
+- Vehicles: cars, jeeps, motorcycles, armoured transports, boats and map-appropriate aircraft.
+- Loot, inventory, equipment slots, loadouts and cosmetic inventory.
+
+## Bot intelligence
+Bots must use a state-driven system covering deployment, search, loot, patrol, investigate, engage, reposition, seek cover, reload, heal, retreat from danger, move toward the safe zone and re-engage. Bots can fight other bots and human players. Difficulty changes perception, reaction time, aim error and tactical choices, not unfair health or damage.
+
+## Match and progression systems
+- Matchmaking, parties, friends, invitations and private rooms.
+- Safe-zone timing, match phases, spawn/deployment and end-of-match results.
+- XP, player levels, missions, achievements, ranks, seasons and events.
+- Character cosmetics, weapon cosmetics, emotes and optional battle-pass progression.
+- Settings for graphics, frame rate, audio, controls, sensitivity, HUD layout, language and accessibility.
+
+## Mobile presentation
+- Complete lobby, mode selection, matchmaking, character, loadout, inventory, store, missions, rank, friends, results and settings screens.
+- In-match HUD for movement, camera look, aim, fire, reload, jump, crouch, sprint, inventory, map and team communication.
+- Adjustable touch layout and sensitivity.
+- Low / Medium / High graphics profiles, scalable effects and texture quality.
+- Stable 30 FPS on supported entry-level devices and 60 FPS on capable devices, subject to real-device profiling.
+
+## Online architecture and integrity
+Use dedicated authoritative servers for online matches. The server validates movement, hits, damage, inventory, loot, match state and results. Clients must not be trusted to report authoritative combat outcomes. Support reconnects, match recovery, basic abuse detection and clear separation of bot/human identity.
+
+## Repository and build truth
+The Unreal C++ foundation is in this repository, but the complete content and game systems are not yet finished. A valid Android release requires Unreal Engine 5.4, a compatible Android SDK/NDK/JDK toolchain, authored game content, a successful Unreal package and real-device testing. The removed Java/Gradle sample was not the requested game and must not be used as a substitute APK.
+
+The release goal is one complete WILD FIRE Android package, with the WILD FIRE app icon and branding included.
