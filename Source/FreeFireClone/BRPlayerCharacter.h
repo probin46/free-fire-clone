@@ -45,6 +45,9 @@ protected:
     void Turn(float Value);
     void LookUp(float Value);
     void HandleTouch(ETouchIndex FingerIndex, FVector Location);
+    void StartSprint();
+    void StopSprint();
+    void ToggleCrouch();
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Camera")
     TObjectPtr<USpringArmComponent> CameraBoom;
@@ -81,7 +84,12 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category="Combat")
     float ReloadDuration = 1.8f;
 
+    UPROPERTY(EditDefaultsOnly, Category="Movement")
+    float SprintSpeed = 760.0f;
+
+    float DefaultWalkSpeed = 520.0f;
     bool bIsReloading = false;
+    bool bIsDead = false;
     FTimerHandle ReloadTimerHandle;
 
     void FinishReload();

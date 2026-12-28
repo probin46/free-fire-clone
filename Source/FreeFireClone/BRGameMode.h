@@ -15,6 +15,6 @@ public:
     UPROPERTY(EditDefaultsOnly, Category="Match")
     TSubclassOf<APawn> BotClass;
 
-    UPROPERTY(EditAnywhere, Category="Match")
+    UPROPERTY(EditAnywhere, Category="Match", meta=(ClampMin="0", ClampMax="49"))
     int32 OfflineBotCount = 1;
 };

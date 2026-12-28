@@ -1,20 +1,27 @@
 #include "BRGameMode.h"
 #include "BRPlayerCharacter.h"
 #include "BRBotCharacter.h"
+#include "BRHUD.h"
+#include "BRWorldBuilder.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 
 ABRGameMode::ABRGameMode()
 {
     DefaultPawnClass = ABRPlayerCharacter::StaticClass();
+    HUDClass = ABRHUD::StaticClass();
     BotClass = ABRBotCharacter::StaticClass();
+    OfflineBotCount = 1;
 }
 
 void ABRGameMode::BeginPlay()
 {
     Super::BeginPlay();
-    if (!GetWorld() || !BotClass) return;
+    if (!GetWorld()) return;
 
+    GetWorld()->SpawnActor<ABRWorldBuilder>(ABRWorldBuilder::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+
+    if (!BotClass) return;
     APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
     if (!Player) return;
 

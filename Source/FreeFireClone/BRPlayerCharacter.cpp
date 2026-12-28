@@ -5,6 +5,7 @@
 #include "GameFramework/Controller.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
+#include "Engine/Engine.h"
 #include "DrawDebugHelpers.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
@@ -36,6 +37,7 @@ void ABRPlayerCharacter::BeginPlay()
 {
     Super::BeginPlay();
     Health = MaxHealth;
+    DefaultWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
 }
 
 void ABRPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -48,6 +50,9 @@ void ABRPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction("Jump", IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction("Fire", IE_Pressed, this, &ABRPlayerCharacter::FireWeapon);
     PlayerInputComponent->BindAction("Reload", IE_Pressed, this, &ABRPlayerCharacter::ReloadWeapon);
+    PlayerInputComponent->BindAction("Sprint", IE_Pressed, this, &ABRPlayerCharacter::StartSprint);
+    PlayerInputComponent->BindAction("Sprint", IE_Released, this, &ABRPlayerCharacter::StopSprint);
+    PlayerInputComponent->BindAction("Crouch", IE_Pressed, this, &ABRPlayerCharacter::ToggleCrouch);
     PlayerInputComponent->BindTouch(IE_Pressed, this, &ABRPlayerCharacter::HandleTouch);
 }
 
@@ -63,14 +68,39 @@ void ABRPlayerCharacter::MoveRight(float Value)
         AddMovementInput(FRotationMatrix(FRotator(0, Controller->GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y), Value);
 }
 
-void ABRPlayerCharacter::HandleTouch(ETouchIndex FingerIndex, FVector Location) { FireWeapon(); }
+void ABRPlayerCharacter::HandleTouch(ETouchIndex FingerIndex, FVector Location)
+{
+    if (!GEngine || !GEngine->GameViewport) return;
+    FVector2D ViewportSize;
+    GEngine->GameViewport->GetViewportSize(ViewportSize);
+    if (Location.X >= ViewportSize.X * 0.68f) FireWeapon();
+}
 
 void ABRPlayerCharacter::Turn(float Value) { AddControllerYawInput(Value); }
 void ABRPlayerCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
 
+void ABRPlayerCharacter::StartSprint()
+{
+    if (!bIsDead && !bIsCrouched) GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+}
+
+void ABRPlayerCharacter::StopSprint()
+{
+    GetCharacterMovement()->MaxWalkSpeed = DefaultWalkSpeed;
+}
+
+void ABRPlayerCharacter::ToggleCrouch()
+{
+    if (bIsCrouched) UnCrouch();
+    else Crouch();
+    GetCharacterMovement()->MaxWalkSpeed = bIsCrouched ? DefaultWalkSpeed * 0.55f : DefaultWalkSpeed;
+}
+
 void ABRPlayerCharacter::FireWeapon()
 {
-    if (!GetWorld() || bIsReloading || AmmoInMagazine <= 0 || GetWorld()->GetTimeSeconds() - LastFireTime < FireInterval) return;
+    if (!GetWorld() || bIsDead || bIsReloading || AmmoInMagazine <= 0 ||
+        GetWorld()->GetTimeSeconds() - LastFireTime < FireInterval) return;
+
     LastFireTime = GetWorld()->GetTimeSeconds();
     --AmmoInMagazine;
 
@@ -85,21 +115,22 @@ void ABRPlayerCharacter::FireWeapon()
     if (GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, End, ECC_Visibility, Params))
     {
         if (AActor* HitActor = Hit.GetActor())
-        {
             UGameplayStatics::ApplyDamage(HitActor, WeaponDamage, Controller, this, UDamageType::StaticClass());
-        }
     }
+
+    if (AmmoInMagazine <= 0 && ReserveAmmo > 0) ReloadWeapon();
 }
 
 void ABRPlayerCharacter::ReloadWeapon()
 {
-    if (!GetWorld() || bIsReloading || AmmoInMagazine >= MagazineCapacity || ReserveAmmo <= 0) return;
+    if (!GetWorld() || bIsDead || bIsReloading || AmmoInMagazine >= MagazineCapacity || ReserveAmmo <= 0) return;
     bIsReloading = true;
     GetWorldTimerManager().SetTimer(ReloadTimerHandle, this, &ABRPlayerCharacter::FinishReload, ReloadDuration, false);
 }
 
 void ABRPlayerCharacter::FinishReload()
 {
+    if (bIsDead) return;
     const int32 Needed = MagazineCapacity - AmmoInMagazine;
     const int32 Loaded = FMath::Min(Needed, ReserveAmmo);
     AmmoInMagazine += Loaded;
@@ -109,13 +140,21 @@ void ABRPlayerCharacter::FinishReload()
 
 float ABRPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
+    if (bIsDead || DamageAmount <= 0.0f) return 0.0f;
     const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
     ApplyDamage(Applied > 0.0f ? Applied : DamageAmount);
-    return DamageAmount;
+    return Applied;
 }
 
 void ABRPlayerCharacter::ApplyDamage(float Amount)
 {
+    if (bIsDead || Amount <= 0.0f) return;
     Health = FMath::Clamp(Health - Amount, 0.0f, MaxHealth);
-    if (Health <= 0.0f) DisableInput(Cast<APlayerController>(Controller));
+    if (Health <= 0.0f)
+    {
+        bIsDead = true;
+        GetCharacterMovement()->DisableMovement();
+        GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        DisableInput(Cast<APlayerController>(Controller));
+    }
 }
