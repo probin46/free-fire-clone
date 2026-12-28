@@ -21,6 +21,18 @@ public:
     void FireWeapon();
 
     UFUNCTION(BlueprintCallable, Category="Combat")
+    void ReloadWeapon();
+
+    UFUNCTION(BlueprintPure, Category="Combat")
+    int32 GetAmmoInMagazine() const { return AmmoInMagazine; }
+
+    UFUNCTION(BlueprintPure, Category="Combat")
+    int32 GetReserveAmmo() const { return ReserveAmmo; }
+
+    UFUNCTION(BlueprintPure, Category="Combat")
+    bool IsReloading() const { return bIsReloading; }
+
+    UFUNCTION(BlueprintCallable, Category="Combat")
     void ApplyDamage(float Amount);
 
     UFUNCTION(BlueprintPure, Category="Combat")
@@ -56,4 +68,21 @@ protected:
     float FireInterval = 0.18f;
 
     float LastFireTime = -1000.0f;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+    int32 MagazineCapacity = 30;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Combat")
+    int32 AmmoInMagazine = 30;
+
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+    int32 ReserveAmmo = 120;
+
+    UPROPERTY(EditDefaultsOnly, Category="Combat")
+    float ReloadDuration = 1.8f;
+
+    bool bIsReloading = false;
+    FTimerHandle ReloadTimerHandle;
+
+    void FinishReload();
 };
