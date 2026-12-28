@@ -13,14 +13,23 @@ ABRGameMode::ABRGameMode()
 void ABRGameMode::BeginPlay()
 {
     Super::BeginPlay();
-    if (!GetWorld()) return;
+    if (!GetWorld() || !BotClass) return;
 
     APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
     if (!Player) return;
 
-    for (int32 Index = 0; Index < FMath::Clamp(OfflineBotCount, 0, 49); ++Index)
+    const int32 BotCount = FMath::Clamp(OfflineBotCount, 0, 49);
+    for (int32 Index = 0; Index < BotCount; ++Index)
     {
-        const FVector SpawnLocation = Player->GetActorLocation() + FVector(900.0f + Index * 180.0f, 350.0f, 120.0f);
-        GetWorld()->SpawnActor<APawn>(BotClass, SpawnLocation, FRotator::ZeroRotator);
+        const float Angle = (2.0f * PI * static_cast<float>(Index) / FMath::Max(1, BotCount))
+            + FMath::FRandRange(-0.12f, 0.12f);
+        const float Radius = FMath::FRandRange(1300.0f, 1900.0f);
+        const FVector Offset(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.0f);
+        const FVector SpawnLocation = Player->GetActorLocation() + Offset;
+        const FRotator SpawnRotation = (Player->GetActorLocation() - SpawnLocation).Rotation();
+
+        FActorSpawnParameters SpawnParams;
+        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+        GetWorld()->SpawnActor<APawn>(BotClass, SpawnLocation, SpawnRotation, SpawnParams);
     }
 }
