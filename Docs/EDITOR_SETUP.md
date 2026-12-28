@@ -21,7 +21,8 @@ The repository contains the first C++ gameplay scaffold. It is not yet a package
 - Mouse: look
 - Space: jump
 - Left mouse: fire
-- Touch input currently triggers the fire action; full mobile HUD, virtual joystick layout, aim controls, and weapon buttons remain to be built.
+- R: reload
+- Touch currently triggers fire only; a complete mobile HUD with separate movement, camera, aim, fire and reload controls remains to be implemented.
 
 ## Known prototype limitations
 - The bot uses basic navigation pursuit and close-range damage, not production shooting, cover selection, looting, healing, or zone behavior.
