@@ -6,6 +6,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "DrawDebugHelpers.h"
+#include "Kismet/GameplayStatics.h"
 
 ABRPlayerCharacter::ABRPlayerCharacter()
 {
@@ -83,6 +84,13 @@ void ABRPlayerCharacter::FireWeapon()
             UGameplayStatics::ApplyDamage(HitActor, WeaponDamage, Controller, this, UDamageType::StaticClass());
         }
     }
+}
+
+float ABRPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+    const float Applied = Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+    ApplyDamage(Applied > 0.0f ? Applied : DamageAmount);
+    return DamageAmount;
 }
 
 void ABRPlayerCharacter::ApplyDamage(float Amount)
