@@ -46,7 +46,7 @@ void ABRPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAxis("LookUp", this, &ABRPlayerCharacter::LookUp);
     PlayerInputComponent->BindAction("Jump", IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction("Fire", IE_Pressed, this, &ABRPlayerCharacter::FireWeapon);
-    PlayerInputComponent->BindTouch(IE_Pressed, this, &ABRPlayerCharacter::FireWeapon);
+    PlayerInputComponent->BindTouch(IE_Pressed, this, &ABRPlayerCharacter::HandleTouch);
 }
 
 void ABRPlayerCharacter::MoveForward(float Value)
@@ -60,6 +60,8 @@ void ABRPlayerCharacter::MoveRight(float Value)
     if (Controller && FMath::Abs(Value) > KINDA_SMALL_NUMBER)
         AddMovementInput(FRotationMatrix(FRotator(0, Controller->GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y), Value);
 }
+
+void ABRPlayerCharacter::HandleTouch(ETouchIndex FingerIndex, FVector Location) { FireWeapon(); }
 
 void ABRPlayerCharacter::Turn(float Value) { AddControllerYawInput(Value); }
 void ABRPlayerCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
