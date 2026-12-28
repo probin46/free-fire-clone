@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "DrawDebugHelpers.h"
 #include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 
 ABRPlayerCharacter::ABRPlayerCharacter()
 {
@@ -46,6 +47,7 @@ void ABRPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAxis("LookUp", this, &ABRPlayerCharacter::LookUp);
     PlayerInputComponent->BindAction("Jump", IE_Pressed, this, &ACharacter::Jump);
     PlayerInputComponent->BindAction("Fire", IE_Pressed, this, &ABRPlayerCharacter::FireWeapon);
+    PlayerInputComponent->BindAction("Reload", IE_Pressed, this, &ABRPlayerCharacter::ReloadWeapon);
     PlayerInputComponent->BindTouch(IE_Pressed, this, &ABRPlayerCharacter::HandleTouch);
 }
 
@@ -68,8 +70,9 @@ void ABRPlayerCharacter::LookUp(float Value) { AddControllerPitchInput(Value); }
 
 void ABRPlayerCharacter::FireWeapon()
 {
-    if (!GetWorld() || GetWorld()->GetTimeSeconds() - LastFireTime < FireInterval) return;
+    if (!GetWorld() || bIsReloading || AmmoInMagazine <= 0 || GetWorld()->GetTimeSeconds() - LastFireTime < FireInterval) return;
     LastFireTime = GetWorld()->GetTimeSeconds();
+    --AmmoInMagazine;
 
     FVector ViewLocation;
     FRotator ViewRotation;
@@ -86,6 +89,22 @@ void ABRPlayerCharacter::FireWeapon()
             UGameplayStatics::ApplyDamage(HitActor, WeaponDamage, Controller, this, UDamageType::StaticClass());
         }
     }
+}
+
+void ABRPlayerCharacter::ReloadWeapon()
+{
+    if (!GetWorld() || bIsReloading || AmmoInMagazine >= MagazineCapacity || ReserveAmmo <= 0) return;
+    bIsReloading = true;
+    GetWorldTimerManager().SetTimer(ReloadTimerHandle, this, &ABRPlayerCharacter::FinishReload, ReloadDuration, false);
+}
+
+void ABRPlayerCharacter::FinishReload()
+{
+    const int32 Needed = MagazineCapacity - AmmoInMagazine;
+    const int32 Loaded = FMath::Min(Needed, ReserveAmmo);
+    AmmoInMagazine += Loaded;
+    ReserveAmmo -= Loaded;
+    bIsReloading = false;
 }
 
 float ABRPlayerCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
