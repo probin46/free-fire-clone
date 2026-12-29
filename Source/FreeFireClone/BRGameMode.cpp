@@ -8,10 +8,11 @@
 
 ABRGameMode::ABRGameMode()
 {
+    PrimaryActorTick.bCanEverTick = true;
     DefaultPawnClass = ABRPlayerCharacter::StaticClass();
     HUDClass = ABRHUD::StaticClass();
     BotClass = ABRBotCharacter::StaticClass();
-    OfflineBotCount = 1;
+    OfflineBotCount = 49;
 }
 
 void ABRGameMode::BeginPlay()
@@ -21,22 +22,56 @@ void ABRGameMode::BeginPlay()
 
     GetWorld()->SpawnActor<ABRWorldBuilder>(ABRWorldBuilder::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 
-    if (!BotClass) return;
     APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
-    if (!Player) return;
-
-    const int32 BotCount = FMath::Clamp(OfflineBotCount, 0, 49);
-    for (int32 Index = 0; Index < BotCount; ++Index)
+    if (BotClass && Player)
     {
-        const float Angle = (2.0f * PI * static_cast<float>(Index) / FMath::Max(1, BotCount))
-            + FMath::FRandRange(-0.12f, 0.12f);
-        const float Radius = FMath::FRandRange(1300.0f, 1900.0f);
-        const FVector Offset(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.0f);
-        const FVector SpawnLocation = Player->GetActorLocation() + Offset;
-        const FRotator SpawnRotation = (Player->GetActorLocation() - SpawnLocation).Rotation();
+        const int32 BotCount = FMath::Clamp(OfflineBotCount, 0, 49);
+        for (int32 Index = 0; Index < BotCount; ++Index)
+        {
+            const float Angle = (2.0f * PI * static_cast<float>(Index) / FMath::Max(1, BotCount))
+                + FMath::FRandRange(-0.12f, 0.12f);
+            const float Radius = FMath::FRandRange(1300.0f, 4300.0f);
+            const FVector Offset(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.0f);
+            const FVector SpawnLocation = Player->GetActorLocation() + Offset;
+            const FRotator SpawnRotation = (Player->GetActorLocation() - SpawnLocation).Rotation();
+            FActorSpawnParameters SpawnParams;
+            SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+            GetWorld()->SpawnActor<APawn>(BotClass, SpawnLocation, SpawnRotation, SpawnParams);
+        }
+    }
+    UpdateMatch(0.0f);
+}
 
-        FActorSpawnParameters SpawnParams;
-        SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-        GetWorld()->SpawnActor<APawn>(BotClass, SpawnLocation, SpawnRotation, SpawnParams);
+void ABRGameMode::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    UpdateMatch(DeltaSeconds);
+}
+
+void ABRGameMode::UpdateMatch(float DeltaSeconds)
+{
+    if (bMatchOver || !GetWorld()) return;
+    MatchElapsed += DeltaSeconds;
+    const float Alpha = FMath::Clamp(MatchElapsed / SafeZoneShrinkDuration, 0.0f, 1.0f);
+    SafeZoneRadius = FMath::Lerp(SafeZoneStartRadius, SafeZoneEndRadius, Alpha);
+
+    ZoneDamageAccumulator += DeltaSeconds;
+    if (ZoneDamageAccumulator >= ZoneDamageInterval)
+    {
+        const float DamageStep = ZoneDamageAccumulator;
+        ZoneDamageAccumulator = 0.0f;
+        TArray<AActor*> Fighters;
+        UGameplayStatics::GetAllActorsOfClass(this, ABRPlayerCharacter::StaticClass(), Fighters);
+        AliveCount = 0;
+        for (AActor* Actor : Fighters)
+        {
+            ABRPlayerCharacter* Fighter = Cast<ABRPlayerCharacter>(Actor);
+            if (!Fighter || Fighter->GetHealth() <= 0.0f) continue;
+            ++AliveCount;
+            const FVector FlatLocation(Fighter->GetActorLocation().X, Fighter->GetActorLocation().Y, 0.0f);
+            if (FlatLocation.Size2D() > SafeZoneRadius)
+                UGameplayStatics::ApplyDamage(Fighter, 5.0f * DamageStep, nullptr, this, UDamageType::StaticClass());
+        }
+        if (AliveCount <= 1 && Fighters.Num() > 1) bMatchOver = true;
     }
 }
