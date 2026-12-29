@@ -1,5 +1,6 @@
 #include "BRHUD.h"
 #include "BRPlayerCharacter.h"
+#include "BRGameMode.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
 #include "Engine/Engine.h"
@@ -29,9 +30,18 @@ void ABRHUD::DrawHUD()
         Health > 30.0f ? FLinearColor::White : FLinearColor(1.0f, 0.2f, 0.12f));
     DrawLabel(FString::Printf(TEXT("AMMO  %d / %d"), Player->GetAmmoInMagazine(), Player->GetReserveAmmo()),
         W - 260.0f * Scale, H - 76.0f * Scale, FLinearColor::White);
+
+    if (ABRGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ABRGameMode>() : nullptr)
+    {
+        DrawLabel(FString::Printf(TEXT("ALIVE  %d"), Mode->GetAliveCount()), W - 200.0f * Scale, 28.0f, FLinearColor::White);
+        DrawLabel(FString::Printf(TEXT("SAFE ZONE  %.0f m"), Mode->GetSafeZoneRadius() / 100.0f),
+            28.0f, 100.0f, FLinearColor(0.3f, 0.85f, 1.0f));
+        if (Mode->IsMatchOver())
+            DrawLabel(TEXT("MATCH COMPLETE"), W * 0.5f - 110.0f * Scale, H * 0.22f, FLinearColor(1.0f, 0.55f, 0.12f));
+    }
+
     DrawLabel(TEXT("WASD MOVE   MOUSE AIM   LMB FIRE   R RELOAD   SHIFT SPRINT   CTRL CROUCH   SPACE JUMP"),
         28.0f, H - 42.0f * Scale, FLinearColor(0.72f, 0.76f, 0.8f));
-
     const float CX = W * 0.5f;
     const float CY = H * 0.5f;
     Canvas->DrawLine(CX - 9.0f * Scale, CY, CX - 3.0f * Scale, CY, FLinearColor::White, 1.5f);
