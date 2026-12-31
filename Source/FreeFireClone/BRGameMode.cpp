@@ -23,6 +23,7 @@ void ABRGameMode::BeginPlay()
     GetWorld()->SpawnActor<ABRWorldBuilder>(ABRWorldBuilder::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
 
     APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+    InitialFighterCount = Player ? 1 : 0;
     if (BotClass && Player)
     {
         const int32 BotCount = FMath::Clamp(OfflineBotCount, 0, 49);
@@ -36,7 +37,8 @@ void ABRGameMode::BeginPlay()
             const FRotator SpawnRotation = (Player->GetActorLocation() - SpawnLocation).Rotation();
             FActorSpawnParameters SpawnParams;
             SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
-            GetWorld()->SpawnActor<APawn>(BotClass, SpawnLocation, SpawnRotation, SpawnParams);
+            if (GetWorld()->SpawnActor<APawn>(BotClass, SpawnLocation, SpawnRotation, SpawnParams))
+                ++InitialFighterCount;
         }
     }
     UpdateMatch(0.0f);
@@ -72,6 +74,8 @@ void ABRGameMode::UpdateMatch(float DeltaSeconds)
             if (FlatLocation.Size2D() > SafeZoneRadius)
                 UGameplayStatics::ApplyDamage(Fighter, 5.0f * DamageStep, nullptr, this, UDamageType::StaticClass());
         }
-        if (AliveCount <= 1 && Fighters.Num() > 1) bMatchOver = true;
+        // Do not declare a winner if every fighter failed to spawn or everyone was eliminated.
+        // The match is complete only when exactly one fighter remains from a real multi-fighter match.
+        if (InitialFighterCount > 1 && AliveCount == 1) bMatchOver = true;
     }
 }
