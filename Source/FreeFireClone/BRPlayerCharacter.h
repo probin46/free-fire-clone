@@ -45,6 +45,8 @@ protected:
     void Turn(float Value);
     void LookUp(float Value);
     void HandleTouch(ETouchIndex FingerIndex, FVector Location);
+    void HandleTouchMoved(ETouchIndex FingerIndex, FVector Location);
+    void HandleTouchReleased(ETouchIndex FingerIndex, FVector Location);
     void StartSprint();
     void StopSprint();
     void ToggleCrouch();
@@ -90,6 +92,9 @@ protected:
     float DefaultWalkSpeed = 520.0f;
     bool bIsReloading = false;
     bool bIsDead = false;
+    bool bTouchLookActive = false;
+    ETouchIndex TouchLookFinger = ETouchIndex::Touch1;
+    FVector2D LastTouchLookPosition = FVector2D::ZeroVector;
     FTimerHandle ReloadTimerHandle;
 
     void FinishReload();
