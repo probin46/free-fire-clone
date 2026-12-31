@@ -33,7 +33,7 @@ void ABRHUD::DrawHUD()
 
     if (ABRGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ABRGameMode>() : nullptr)
     {
-        DrawLabel(FString::Printf(TEXT("ALIVE  %d"), Mode->GetAliveCount()), W - 200.0f * Scale, 28.0f, FLinearColor::White);
+        DrawLabel(FString::Printf(TEXT("ALIVE  %d / %d"), Mode->GetAliveCount(), Mode->GetInitialFighterCount()), W - 240.0f * Scale, 28.0f, FLinearColor::White);
         DrawLabel(FString::Printf(TEXT("SAFE ZONE  %.0f m"), Mode->GetSafeZoneRadius() / 100.0f),
             28.0f, 100.0f, FLinearColor(0.3f, 0.85f, 1.0f));
         if (Mode->IsMatchOver())
