@@ -54,6 +54,8 @@ void ABRPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
     PlayerInputComponent->BindAction("Sprint", IE_Released, this, &ABRPlayerCharacter::StopSprint);
     PlayerInputComponent->BindAction("Crouch", IE_Pressed, this, &ABRPlayerCharacter::ToggleCrouch);
     PlayerInputComponent->BindTouch(IE_Pressed, this, &ABRPlayerCharacter::HandleTouch);
+    PlayerInputComponent->BindTouch(IE_Repeat, this, &ABRPlayerCharacter::HandleTouchMoved);
+    PlayerInputComponent->BindTouch(IE_Released, this, &ABRPlayerCharacter::HandleTouchReleased);
 }
 
 void ABRPlayerCharacter::MoveForward(float Value)
@@ -73,7 +75,37 @@ void ABRPlayerCharacter::HandleTouch(ETouchIndex FingerIndex, FVector Location)
     if (!GEngine || !GEngine->GameViewport) return;
     FVector2D ViewportSize;
     GEngine->GameViewport->GetViewportSize(ViewportSize);
-    if (Location.X >= ViewportSize.X * 0.68f) FireWeapon();
+    const FVector2D TouchPosition(Location.X, Location.Y);
+
+    // Bottom-right action area fires; the remaining right side is swipe-to-aim.
+    if (Location.X >= ViewportSize.X * 0.72f && Location.Y >= ViewportSize.Y * 0.68f)
+    {
+        FireWeapon();
+        return;
+    }
+
+    if (Location.X >= ViewportSize.X * 0.52f)
+    {
+        bTouchLookActive = true;
+        TouchLookFinger = FingerIndex;
+        LastTouchLookPosition = TouchPosition;
+    }
+}
+
+void ABRPlayerCharacter::HandleTouchMoved(ETouchIndex FingerIndex, FVector Location)
+{
+    if (!bTouchLookActive || FingerIndex != TouchLookFinger) return;
+    const FVector2D CurrentPosition(Location.X, Location.Y);
+    const FVector2D Delta = CurrentPosition - LastTouchLookPosition;
+    LastTouchLookPosition = CurrentPosition;
+    AddControllerYawInput(Delta.X * 0.12f);
+    AddControllerPitchInput(-Delta.Y * 0.10f);
+}
+
+void ABRPlayerCharacter::HandleTouchReleased(ETouchIndex FingerIndex, FVector Location)
+{
+    if (bTouchLookActive && FingerIndex == TouchLookFinger)
+        bTouchLookActive = false;
 }
 
 void ABRPlayerCharacter::Turn(float Value) { AddControllerYawInput(Value); }
