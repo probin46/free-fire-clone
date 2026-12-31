@@ -26,6 +26,9 @@ public:
     int32 GetAliveCount() const { return AliveCount; }
 
     UFUNCTION(BlueprintPure, Category="Match")
+    int32 GetInitialFighterCount() const { return InitialFighterCount; }
+
+    UFUNCTION(BlueprintPure, Category="Match")
     bool IsMatchOver() const { return bMatchOver; }
 
 private:
@@ -38,5 +41,6 @@ private:
     float ZoneDamageInterval = 1.0f;
     float ZoneDamageAccumulator = 0.0f;
     int32 AliveCount = 0;
+    int32 InitialFighterCount = 0;
     bool bMatchOver = false;
 };
